@@ -2096,28 +2096,25 @@ function renderCards() {
 // Карточка заявки
 // Пол заявки. Для совмещённой потребности показываем обе численности.
 function genderLabel(r) {
-  const mode = String(r?.mode || 'Без уточнения');
-  if (mode === 'М+Ж') {
-    const m = Number(r?.male), f = Number(r?.female);
-    return Number.isInteger(m) && Number.isInteger(f)
-      ? 'М+Ж (М ' + m + ' · Ж ' + f + ')'
-      : 'М+Ж (уточнить количество)';
+  const mode=String(r?.mode||'Без уточнения');
+  if(mode==='М+Ж'){
+    const m=Number(r?.male),f=Number(r?.female);
+    return Number.isInteger(m)&&Number.isInteger(f)?'М: '+m+' · Ж: '+f:'М+Ж · уточнить';
   }
-  if (mode === 'М') return 'Мужчины';
-  if (mode === 'Ж') return 'Женщины';
-  if (mode === 'Любой пол') return 'Любой пол';
-  return 'Не указан';
+  if(mode==='М')return 'М: '+(r?.male??r?.need??'—');
+  if(mode==='Ж')return 'Ж: '+(r?.female??r?.need??'—');
+  return mode;
 }
 function normalizeGenderDraft(data) {
   const need = Number(data.need);
   if (!Number.isInteger(need) || need < 1 || need > 500)
     throw Error('Количество: от 1 до 500 человек.');
   const mode = data.mode || 'Любой пол';
-  if (!['М','Ж','М+Ж','Любой пол'].includes(mode))
+  if (!['М','Ж','М+Ж','Любой пол','Без уточнения'].includes(mode))
     throw Error('Выберите пол потребности.');
   if (mode === 'М') return {...data, mode, male:need, female:0};
   if (mode === 'Ж') return {...data, mode, male:0, female:need};
-  if (mode === 'Любой пол') return {...data, mode, male:null, female:null};
+  if (mode === 'Любой пол' || mode === 'Без уточнения') return {...data, mode, male:null, female:null};
   const male = Number(data.male), female = Number(data.female);
   if (!Number.isInteger(male) || !Number.isInteger(female) ||
       male < 1 || female < 1 || male + female !== need)
@@ -2203,7 +2200,9 @@ function card(r) {
       </div>
 
       <div class="details">
-        <div>Пол: <b>${esc(genderLabel(r))}</b></div>
+        <div>Пол потребности: <b>${esc(r.mode || 'Без уточнения')}</b></div>
+        <div>Мужчин: <b>${esc(r.male ?? '—')}</b></div>
+        <div>Женщин: <b>${esc(r.female ?? '—')}</b></div>
         <div>Смена: <b>${esc(r.shift||'—')}</b></div>
         <div>Тип: <b>${esc(r.type||'—')}</b></div>
         <div>Дата: <b>${esc(r.date||'по графику')}</b></div>
@@ -2513,17 +2512,38 @@ function showForm(id) {
 
   const formGenderMode = el('formGenderMode');
   const genderSplitFields = el('genderSplitFields');
-  formGenderMode.addEventListener('change', () => {
-    const split = formGenderMode.value === 'М+Ж';
-    genderSplitFields.hidden = !split;
-    el('formMale').required = split;
-    el('formFemale').required = split;
-    if (split && !el('formMale').value && !el('formFemale').value && Number(count.value) >= 2) {
-      el('formMale').value = Number(count.value) - 1;
-      el('formFemale').value = 1;
+  const male = el('formMale'), female = el('formFemale');
+  const syncGenderForm = (countsChanged = false) => {
+    const mode = formGenderMode.value;
+    const both = mode === 'М+Ж';
+    genderSplitFields.hidden = false;
+    count.readOnly = both;
+    el('needMinus').disabled = el('needPlus').disabled = both;
+    male.min = female.min = '0';
+    male.readOnly = female.readOnly = !both;
+    male.required = female.required = both;
+    if (both) {
+      if (!countsChanged && (!male.value || !female.value)) {
+        const total = Math.max(2, Number(count.value) || 2);
+        male.value = total - 1; female.value = 1;
+      }
+      const sum = Number(male.value || 0) + Number(female.value || 0);
+      count.value = sum || 1;
+    } else if (mode === 'М') {
+      male.value = count.value; female.value = '0';
+    } else if (mode === 'Ж') {
+      male.value = '0'; female.value = count.value;
+    } else {
+      male.value = ''; female.value = '';
     }
-  });
-  formGenderMode.dispatchEvent(new Event('change'));
+  };
+  formGenderMode.addEventListener('change', () => syncGenderForm());
+  count.addEventListener('input', () => syncGenderForm(true));
+  male.addEventListener('input', () => syncGenderForm(true));
+  female.addEventListener('input', () => syncGenderForm(true));
+  el('needMinus').addEventListener('click', () => syncGenderForm(true));
+  el('needPlus').addEventListener('click', () => syncGenderForm(true));
+  syncGenderForm();
 
   // Подстановка вакансии и графика
   if (!r) {
@@ -4153,7 +4173,7 @@ document.addEventListener('click', async e => {
       'beforeend',
       rowMarkup(formObject())
     );
-
+    syncBulkSex(container.lastElementChild,true);
     refreshNumbers();
   }
 
@@ -4304,14 +4324,38 @@ document.addEventListener('click', async e => {
     )?.remove();
   }
 
+  function syncBulkSex(row,countsChanged=false){
+    if(!row)return;
+    const mode=row.querySelector('.bulk-sex-mode').value;
+    const qty=row.querySelector('.bulk-qty');
+    const male=row.querySelector('.bulk-male');
+    const female=row.querySelector('.bulk-female');
+    const both=mode==='М+Ж';
+    const container=row.querySelector('.bulk-sex-split');
+    container.hidden=false;
+    qty.readOnly=both;
+    male.min=female.min='0';
+    male.readOnly=female.readOnly=!both;
+    male.required=female.required=both;
+    row.querySelectorAll('[data-bulk-action="plus"],[data-bulk-action="minus"]').forEach(b=>b.disabled=both);
+    if(both){
+      if(!countsChanged && (!male.value || !female.value)){
+        let n=Math.max(2,Number(qty.value)||2);
+        male.value=n-1;female.value=1;
+      }
+      qty.value=Number(male.value||0)+Number(female.value||0)||1;
+    }else if(mode==='М'){male.value=qty.value;female.value='0';}
+    else if(mode==='Ж'){male.value='0';female.value=qty.value;}
+    else{male.value='';female.value='';}
+  }
+  document.addEventListener('input',function(e){
+    if(e.target.matches('.bulk-qty,.bulk-male,.bulk-female')){
+      syncBulkSex(e.target.closest('.bulk-item'),true);
+    }
+  });
   // Подстановка графика выбранной вакансии
   document.addEventListener('change', function(e) {
-    if (e.target.matches('.bulk-sex-mode')) {
-      const split = e.target.closest('.bulk-item').querySelector('.bulk-sex-split');
-      split.hidden = e.target.value !== 'М+Ж';
-      split.querySelectorAll('input').forEach(input => { input.required = !split.hidden; });
-      return;
-    }
+    if (e.target.matches('.bulk-sex-mode')) { syncBulkSex(e.target.closest('.bulk-item')); return; }
     const picker = e.target.closest('.bulk-job');
 
     if (!picker) return;
@@ -4400,6 +4444,7 @@ document.addEventListener('click', async e => {
           current + (action === 'plus' ? 1 : -1)
         )
       );
+      syncBulkSex(row,true);
     }
   });
 
