@@ -518,7 +518,7 @@ textarea { min-height: 90px; resize: vertical; }
 }
 
 /* Убираем рекрутера из подробностей заявки */
-#cards .card .details > div:nth-child(6) {
+#cards .card .details > .details-recruiter {
   display: none !important;
 }
 
@@ -2133,7 +2133,7 @@ function genderLabel(r) {
   if(mode==='Ж')return 'Ж: '+(r?.female??r?.need??'—');
   return mode;
 }
-function normalizeGenderDraft(data) {
+function normalizeGenderDraft(data, previous) {
   const need = Number(data.need);
   if (!Number.isInteger(need) || need < 1 || need > 500)
     throw Error('Количество: от 1 до 500 человек.');
@@ -2142,7 +2142,8 @@ function normalizeGenderDraft(data) {
     throw Error('Выберите пол потребности.');
   if (mode === 'М') return {...data, mode, male:need, female:0};
   if (mode === 'Ж') return {...data, mode, male:0, female:need};
-  if (mode === 'Любой пол' || mode === 'Без уточнения') return {...data, mode, male:null, female:null};
+  if (mode === 'Без уточнения' && previous?.mode === mode) return {...data, mode, male:previous.male??null, female:previous.female??null};
+  if (mode === 'Любой пол') return {...data, mode, male:null, female:null};
   const male = Number(data.male), female = Number(data.female);
   if (!Number.isInteger(male) || !Number.isInteger(female) ||
       male < 1 || female < 1 || male + female !== need)
@@ -2236,7 +2237,7 @@ function card(r) {
         <div>Дата: <b>${esc(r.date||'по графику')}</b></div>
         <div>График: <b>${esc(r.schedule||'—')}</b></div>
         <div>Менеджер: <b>${esc(r.manager||'—')}</b></div>
-        <div>Рекрутер:
+        <div class="details-recruiter">Рекрутер:
           <b>${esc(r.recruiter||'не назначен')}</b>
         </div>
         <div>Подтверждено:
@@ -2444,7 +2445,7 @@ function showForm(id) {
             <div>
               <label>Пол потребности *</label>
               <select name="mode" id="formGenderMode" required>
-                ${options(['Любой пол','М','Ж','М+Ж'], r?.mode || 'Любой пол')}
+                ${options(r?.mode === 'Без уточнения' ? ['Любой пол','М','Ж','М+Ж','Без уточнения'] : ['Любой пол','М','Ж','М+Ж'],r?.mode || 'Любой пол')}
               </select>
               <div id="genderSplitFields" class="gender-split-fields"
                    ${r?.mode === 'М+Ж' ? '' : 'hidden'}>
@@ -2640,7 +2641,7 @@ async function saveForm(form) {
 
   delete f.newJob;
 
-  try { Object.assign(f, normalizeGenderDraft(f)); }
+  try { Object.assign(f, normalizeGenderDraft(f,r)); }
   catch(error) { toast(error.message, true); return; }
 
   const button = form.querySelector(
