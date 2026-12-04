@@ -1440,7 +1440,35 @@ let demoNext = 4;
 const demoCopy = o => JSON.parse(JSON.stringify(o));
 function demoStats(){const active=DEMO.requests.filter(r=>r.status==='Активна');return {requests:active.length,people:active.reduce((n,r)=>n+r.need,0),urgent:active.filter(r=>r.priority!=='Обычный').length,stale:active.filter(r=>r.freshness!=='Актуальна').length};}
 function demoRow(id){const r=DEMO.requests.find(r=>r.id===id);if(!r)throw Error('Заявка не найдена');return r;}
-function demoUpdate(id,p){const r=demoRow(id);if(p.job)r.job=p.job;if(p.type)r.type=p.type;if(p.shift)r.shift=p.shift;if(p.schedule!==undefined)r.schedule=p.schedule;if(p.priority)r.priority=p.priority;if(p.comment!==undefined)r.comment=p.comment;if(p.date!==undefined)r.date=p.date;if(p.need!==undefined)r.need=Number(p.need)||r.need;if(p.mode)r.mode=p.mode;if(p.male!==undefined)r.male=p.male;if(p.female!==undefined)r.female=p.female;r.updated='03.12.2026 12:00';r.version++;return {ok:true,message:'Изменено только в демоверсии'};}
+function demoUpdate(id,p){
+ const r=demoRow(id),old={...r};
+ if(p.expected){
+   const e=p.expected;
+   if(Number(e.need)!==Number(r.need)||String(e.schedule||'')!==String(r.schedule||'')||
+     String(e.comment||'')!==String(r.comment||'')||
+     (e.mode!==undefined&&e.mode!==r.mode)||
+     (e.male!==undefined&&e.male!==r.male)||
+     (e.female!==undefined&&e.female!==r.female))
+     throw Error('Заявка уже изменилась. Обновите список.');
+ }
+ if(p.job)r.job=p.job;if(p.type)r.type=p.type;if(p.shift)r.shift=p.shift;
+ if(p.schedule!==undefined)r.schedule=p.schedule;
+ if(p.priority)r.priority=p.priority;
+ if(p.comment!==undefined)r.comment=p.comment;
+ if(p.date!==undefined)r.date=p.date;
+ if(p.need!==undefined)r.need=Number(p.need)||r.need;
+ if(p.mode!==undefined)r.mode=p.mode;
+ if(p.male!==undefined)r.male=p.male;
+ if(p.female!==undefined)r.female=p.female;
+ r.updated=new Date().toLocaleString('ru-RU',{timeZone:'Europe/Moscow'});r.version++;
+ for(const [key,label] of [['need','Количество'],['mode','Пол потребности'],
+   ['male','Мужчин'],['female','Женщин'],['schedule','График'],['comment','Комментарий']]){
+   if(String(old[key]??'')===String(r[key]??''))continue;
+   DEMO.history.unshift({at:r.updated,by:'Демонстрация',object:r.object,job:r.job,
+     action:'Изменена',field:label,before:String(old[key]??''),after:String(r[key]??''),note:'Демоверсия'});
+ }
+ return {ok:true,row:demoCopy(r),message:'Изменено только в демоверсии'};
+}
 async function api(name,...args){
   if(name==='createSession')return {token:'DEMO_SESSION'};
   if(name==='getAppData')return {...demoCopy(DEMO),stats:demoStats()};
@@ -6204,7 +6232,17 @@ const nav = document.querySelector('nav');
                           </td>
 
                           <td style="padding:10px;vertical-align:top;white-space:nowrap">
-                            ${esc(genderLabel(r))}
+                            <span data-kdq-view>${esc(genderLabel(r))}</span>
+                            <div hidden data-kdq-edit="sex" style="min-width:170px">
+                              <select data-kdq-sex-mode aria-label="Пол потребности">
+                                <option>Любой пол</option><option>М</option><option>Ж</option>
+                                <option>М+Ж</option><option>Без уточнения</option>
+                              </select>
+                              <div style="display:flex;gap:6px;margin-top:6px">
+                                <label>М <input data-kdq-sex-m type="number" min="0" max="500" style="width:64px;padding:5px"></label>
+                                <label>Ж <input data-kdq-sex-f type="number" min="0" max="500" style="width:64px;padding:5px"></label>
+                              </div>
+                            </div>
                           </td>
                           <td style="
                             padding:10px;
@@ -6283,8 +6321,8 @@ const nav = document.querySelector('nav');
 
         <p class="muted" style="font-size:12px">
           Для закрытия вакансии используйте обычную
-          карточку. Изменения количества, графика
-          и комментария сохраняются в истории.
+          карточку. Изменения количества, состава М/Ж,
+          графика и комментария сохраняются в истории.
         </p>
       </div>
     `;
@@ -6358,6 +6396,33 @@ const nav = document.querySelector('nav');
     }
   }
 
+  function syncQuickSex(tr,changed=false){
+    if(!tr)return;
+    const mode=tr.querySelector('[data-kdq-sex-mode]').value;
+    const m=tr.querySelector('[data-kdq-sex-m]'),f=tr.querySelector('[data-kdq-sex-f]');
+    const qty=tr.querySelector('[data-kdq-edit="need"]');
+    const both=mode==='М+Ж';
+    qty.readOnly=both;
+    m.readOnly=f.readOnly=!both;
+    m.required=f.required=both;
+    if(both){
+      if(!changed && (!m.value||!f.value)){
+        const total=Math.max(2,Number(qty.value)||2);
+        m.value=total-1;f.value=1;
+      }
+      qty.value=Number(m.value||0)+Number(f.value||0)||1;
+    }else if(mode==='М'){m.value=qty.value;f.value=0;}
+    else if(mode==='Ж'){m.value=0;f.value=qty.value;}
+    else{m.value='';f.value='';}
+  }
+  document.addEventListener('input',e=>{
+    if(state.page==='quick-needs' && e.target.matches('[data-kdq-sex-m],[data-kdq-sex-f],[data-kdq-edit="need"]'))
+      syncQuickSex(e.target.closest('tr[data-kdq-id]'),true);
+  });
+  document.addEventListener('change',e=>{
+    if(state.page==='quick-needs' && e.target.matches('[data-kdq-sex-mode]'))
+      syncQuickSex(e.target.closest('tr[data-kdq-id]'));
+  });
   function editRow(tr, enabled) {
     tr.dataset.kdqEditing = enabled ? '1' : '0';
 
@@ -6448,7 +6513,10 @@ const nav = document.querySelector('nav');
       }
 
       editRow(tr, true);
-
+      tr.querySelector('[data-kdq-sex-mode]').value=original.mode||'Без уточнения';
+      tr.querySelector('[data-kdq-sex-m]').value=original.male??'';
+      tr.querySelector('[data-kdq-sex-f]').value=original.female??'';
+      syncQuickSex(tr,true);
       tr.querySelector(
         '[data-kdq-edit="need"]'
       ).focus();
@@ -6468,7 +6536,10 @@ const nav = document.querySelector('nav');
       tr.querySelector(
         '[data-kdq-edit="comment"]'
       ).value = original.comment || '';
-
+      tr.querySelector('[data-kdq-sex-mode]').value=original.mode||'Без уточнения';
+      tr.querySelector('[data-kdq-sex-m]').value=original.male??'';
+      tr.querySelector('[data-kdq-sex-f]').value=original.female??'';
+      syncQuickSex(tr,true);
       editRow(tr, false);
       return;
     }
@@ -6501,6 +6572,14 @@ const nav = document.querySelector('nav');
       return;
     }
 
+    let gender;
+    try{
+      gender=normalizeGenderDraft({
+        need,mode:tr.querySelector('[data-kdq-sex-mode]').value,
+        male:tr.querySelector('[data-kdq-sex-m]').value,
+        female:tr.querySelector('[data-kdq-sex-f]').value
+      });
+    }catch(error){toast(error.message,true);return;}
     saving = true;
     btn.disabled = true;
 
@@ -6510,12 +6589,13 @@ const nav = document.querySelector('nav');
         state.token,
         {
           id: String(original.id),
-          need,
+          need:gender.need,mode:gender.mode,male:gender.male,female:gender.female,
           schedule,
           comment,
 
           expected: {
             need: Number(original.need),
+            mode:original.mode,male:original.male,female:original.female,
             schedule: String(original.schedule || ''),
             comment: String(original.comment || '')
           }
