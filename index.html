@@ -956,6 +956,8 @@ button[data-action="confirm-object"].kd-confirmed {
 
 /* Плашка для демо, чтобы образцы не приняли за реальные заявки */
 body::after{content:"ДЕМО · НЕ РАБОЧАЯ БАЗА";position:fixed;bottom:12px;left:12px;background:#2B2A2F;color:white;padding:7px 11px;border-radius:7px;font:700 11px Arial,sans-serif;z-index:9999;pointer-events:none}
+#kdelu-portal-link{position:fixed;right:12px;bottom:12px;background:#ff6633;color:#211b18;font:700 12px Arial,sans-serif;text-decoration:none;padding:9px 13px;border-radius:9px;z-index:9998;box-shadow:0 3px 12px #0002}
+@media(max-width:600px){#kdelu-portal-link{bottom:52px}}
 </style>
 <style id="kdelu-gender-style">
 .gender-indicator {display:inline-block;margin-top:4px;padding:3px 9px;border-radius:8px;background:#fff0e8;color:#8c401e;font-size:12px;font-weight:750;}
@@ -6678,5 +6680,6 @@ render();
 })();
 
 </script>
+<a id="kdelu-portal-link" href="./portal.html" title="Вход в закрытую копию с данными Supabase">🔒 Рабочая копия (вход)</a>
 </body>
 </html>
