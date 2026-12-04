@@ -957,6 +957,13 @@ button[data-action="confirm-object"].kd-confirmed {
 /* Плашка для демо, чтобы образцы не приняли за реальные заявки */
 body::after{content:"ДЕМО · НЕ РАБОЧАЯ БАЗА";position:fixed;bottom:12px;left:12px;background:#2B2A2F;color:white;padding:7px 11px;border-radius:7px;font:700 11px Arial,sans-serif;z-index:9999;pointer-events:none}
 </style>
+<style id="kdelu-gender-style">
+.gender-indicator {display:inline-block;margin-top:4px;padding:3px 9px;border-radius:8px;background:#fff0e8;color:#8c401e;font-size:12px;font-weight:750;}
+.gender-split-fields {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px;}
+.gender-split-fields[hidden] {display:none!important;}
+.gender-split-fields label {display:block;font-size:12px;margin-bottom:4px;}
+@media(max-width:550px){.gender-indicator{font-size:11px}.gender-split-fields{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 
 <body>
@@ -1423,9 +1430,9 @@ const DEMO = {
   objects:[{name:'Демо: Производство',memo:'Демонстрационный объект'},{name:'Демо: Склад',memo:'Демонстрационный объект'},{name:'Демо: Упаковка',memo:'Демонстрационный объект'}],
   jobs:[{object:'Демо: Производство',name:'Оператор линии',schedule:'5/2'},{object:'Демо: Склад',name:'Комплектовщик',schedule:'2/2'},{object:'Демо: Упаковка',name:'Упаковщик',schedule:'5/2'}],
   requests:[
-    {id:'DEMO1',object:'Демо: Производство',job:'Оператор линии',type:'В график',date:'',shift:'День',schedule:'5/2',need:3,priority:'Критично',status:'Активна',manager:'Демо',recruiter:'',accepted:'Нет',confirmed:'',updated:'03.12.2026 12:00',version:1,comment:'Пример потребности',memo:'Демонстрационные сведения',freshness:'Нет подтверждения',mode:'Любой пол',male:null,female:null},
-    {id:'DEMO2',object:'Демо: Склад',job:'Комплектовщик',type:'Замена',date:'',shift:'Ночь',schedule:'2/2',need:2,priority:'Срочно',status:'Активна',manager:'Демо',recruiter:'',accepted:'Нет',confirmed:'03.12.2026 12:00',updated:'03.12.2026 12:00',version:2,comment:'',memo:'',freshness:'Актуальна',mode:'Любой пол',male:null,female:null},
-    {id:'DEMO3',object:'Демо: Упаковка',job:'Упаковщик',type:'В график',date:'',shift:'День',schedule:'5/2',need:5,priority:'Обычный',status:'Активна',manager:'Демо',recruiter:'',accepted:'Нет',confirmed:'',updated:'03.12.2026 12:00',version:3,comment:'Заявка для демонстрации',memo:'',freshness:'Нет подтверждения',mode:'Любой пол',male:null,female:null}
+    {id:'DEMO1',object:'Демо: Производство',job:'Оператор линии',type:'В график',date:'',shift:'День',schedule:'5/2',need:3,priority:'Критично',status:'Активна',manager:'Демо',recruiter:'',accepted:'Нет',confirmed:'',updated:'03.12.2026 12:00',version:1,comment:'Пример потребности',memo:'Демонстрационные сведения',freshness:'Нет подтверждения',mode:'М+Ж',male:2,female:1},
+    {id:'DEMO2',object:'Демо: Склад',job:'Комплектовщик',type:'Замена',date:'',shift:'Ночь',schedule:'2/2',need:2,priority:'Срочно',status:'Активна',manager:'Демо',recruiter:'',accepted:'Нет',confirmed:'03.12.2026 12:00',updated:'03.12.2026 12:00',version:2,comment:'',memo:'',freshness:'Актуальна',mode:'М',male:2,female:0},
+    {id:'DEMO3',object:'Демо: Упаковка',job:'Упаковщик',type:'В график',date:'',shift:'День',schedule:'5/2',need:5,priority:'Обычный',status:'Активна',manager:'Демо',recruiter:'',accepted:'Нет',confirmed:'',updated:'03.12.2026 12:00',version:3,comment:'Заявка для демонстрации',memo:'',freshness:'Нет подтверждения',mode:'Ж',male:0,female:5}
   ],
   history:[]
 };
@@ -2087,6 +2094,37 @@ function renderCards() {
 
 
 // Карточка заявки
+// Пол заявки. Для совмещённой потребности показываем обе численности.
+function genderLabel(r) {
+  const mode = String(r?.mode || 'Без уточнения');
+  if (mode === 'М+Ж') {
+    const m = Number(r?.male), f = Number(r?.female);
+    return Number.isInteger(m) && Number.isInteger(f)
+      ? 'М+Ж (М ' + m + ' · Ж ' + f + ')'
+      : 'М+Ж (уточнить количество)';
+  }
+  if (mode === 'М') return 'Мужчины';
+  if (mode === 'Ж') return 'Женщины';
+  if (mode === 'Любой пол') return 'Любой пол';
+  return 'Не указан';
+}
+function normalizeGenderDraft(data) {
+  const need = Number(data.need);
+  if (!Number.isInteger(need) || need < 1 || need > 500)
+    throw Error('Количество: от 1 до 500 человек.');
+  const mode = data.mode || 'Любой пол';
+  if (!['М','Ж','М+Ж','Любой пол'].includes(mode))
+    throw Error('Выберите пол потребности.');
+  if (mode === 'М') return {...data, mode, male:need, female:0};
+  if (mode === 'Ж') return {...data, mode, male:0, female:need};
+  if (mode === 'Любой пол') return {...data, mode, male:null, female:null};
+  const male = Number(data.male), female = Number(data.female);
+  if (!Number.isInteger(male) || !Number.isInteger(female) ||
+      male < 1 || female < 1 || male + female !== need)
+    throw Error('Для М+Ж укажите мужчин и женщин так, чтобы сумма равнялась общему количеству.');
+  return {...data, mode, male, female};
+}
+
 function card(r) {
   const priority =
     r.priority === 'Критично' ? 'red' :
@@ -2143,6 +2181,7 @@ function card(r) {
         <div>
           <div class="object">${esc(r.object)}</div>
           <div class="job">${esc(r.job)}</div>
+          <div class="gender-indicator">Пол: ${esc(genderLabel(r))}</div>
           <div class="muted">№ ${esc(r.id)}</div>
         </div>
         <div class="need">
@@ -2164,6 +2203,7 @@ function card(r) {
       </div>
 
       <div class="details">
+        <div>Пол: <b>${esc(genderLabel(r))}</b></div>
         <div>Смена: <b>${esc(r.shift||'—')}</b></div>
         <div>Тип: <b>${esc(r.type||'—')}</b></div>
         <div>Дата: <b>${esc(r.date||'по графику')}</b></div>
@@ -2373,6 +2413,21 @@ function showForm(id) {
               </div>
             </div>
 
+
+            <div>
+              <label>Пол потребности *</label>
+              <select name="mode" id="formGenderMode" required>
+                ${options(['Любой пол','М','Ж','М+Ж'], r?.mode || 'Любой пол')}
+              </select>
+              <div id="genderSplitFields" class="gender-split-fields"
+                   ${r?.mode === 'М+Ж' ? '' : 'hidden'}>
+                <div><label>Мужчин</label><input name="male" id="formMale" type="number" min="1" max="500"
+                    value="${r?.male ?? ''}" placeholder="Количество"></div>
+                <div><label>Женщин</label><input name="female" id="formFemale" type="number" min="1" max="500"
+                    value="${r?.female ?? ''}" placeholder="Количество"></div>
+              </div>
+            </div>
+
             <div>
               <label>Приоритет</label>
               <select name="priority">
@@ -2456,6 +2511,20 @@ function showForm(id) {
     );
   });
 
+  const formGenderMode = el('formGenderMode');
+  const genderSplitFields = el('genderSplitFields');
+  formGenderMode.addEventListener('change', () => {
+    const split = formGenderMode.value === 'М+Ж';
+    genderSplitFields.hidden = !split;
+    el('formMale').required = split;
+    el('formFemale').required = split;
+    if (split && !el('formMale').value && !el('formFemale').value && Number(count.value) >= 2) {
+      el('formMale').value = Number(count.value) - 1;
+      el('formFemale').value = 1;
+    }
+  });
+  formGenderMode.dispatchEvent(new Event('change'));
+
   // Подстановка вакансии и графика
   if (!r) {
     const picker = el('formJob');
@@ -2522,6 +2591,9 @@ async function saveForm(form) {
   }
 
   delete f.newJob;
+
+  try { Object.assign(f, normalizeGenderDraft(f)); }
+  catch(error) { toast(error.message, true); return; }
 
   const button = form.querySelector(
     'button[type="submit"]'
@@ -3962,6 +4034,17 @@ document.addEventListener('click', async e => {
 
         </div>
 
+        <div style="margin-top:10px">
+          <label>Пол потребности *</label>
+          <select class="bulk-sex-mode">
+            ${options(['Любой пол','М','Ж','М+Ж'],'Любой пол')}
+          </select>
+          <div class="bulk-sex-split gender-split-fields" hidden>
+            <div><label>Мужчин</label><input type="number" class="bulk-male" min="1" max="500" placeholder="Количество"></div>
+            <div><label>Женщин</label><input type="number" class="bulk-female" min="1" max="500" placeholder="Количество"></div>
+          </div>
+        </div>
+
         <details class="bulk-more">
           <summary>
             Смена, график, дата выхода и комментарий
@@ -4223,6 +4306,12 @@ document.addEventListener('click', async e => {
 
   // Подстановка графика выбранной вакансии
   document.addEventListener('change', function(e) {
+    if (e.target.matches('.bulk-sex-mode')) {
+      const split = e.target.closest('.bulk-item').querySelector('.bulk-sex-split');
+      split.hidden = e.target.value !== 'М+Ж';
+      split.querySelectorAll('input').forEach(input => { input.required = !split.hidden; });
+      return;
+    }
     const picker = e.target.closest('.bulk-job');
 
     if (!picker) return;
@@ -4369,11 +4458,18 @@ document.addEventListener('click', async e => {
             );
           }
 
+          const gender = normalizeGenderDraft({
+            need:Number(row.querySelector('.bulk-qty').value),
+            mode:row.querySelector('.bulk-sex-mode').value,
+            male:row.querySelector('.bulk-male').value,
+            female:row.querySelector('.bulk-female').value
+          });
           return {
             job,
-            need: Number(
-              row.querySelector('.bulk-qty').value
-            ),
+            need:gender.need,
+            mode:gender.mode,
+            male:gender.male,
+            female:gender.female,
             priority: row.querySelector(
               '.bulk-priority'
             ).value,
@@ -6014,6 +6110,9 @@ const nav = document.querySelector('nav');
                           Нужно
                         </th>
                         <th style="padding:10px;text-align:left">
+                          Пол
+                        </th>
+                        <th style="padding:10px;text-align:left">
                           Приоритет
                         </th>
                         <th style="padding:10px;text-align:left">
@@ -6059,6 +6158,9 @@ const nav = document.querySelector('nav');
                               style="width:75px;padding:6px">
                           </td>
 
+                          <td style="padding:10px;vertical-align:top;white-space:nowrap">
+                            ${esc(genderLabel(r))}
+                          </td>
                           <td style="
                             padding:10px;
                             vertical-align:top">
