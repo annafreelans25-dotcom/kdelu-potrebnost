@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>КДелу! Потребность · Рабочая копия</title>
+<style>
+:root{--ink:#2b2a2f;--orange:#ff6633;--muted:#667085;--line:#e5e7eb;--soft:#f8f9fa}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font:14px/1.45 Arial,sans-serif;background:#fff;color:var(--ink)}
+button,input,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}
+a{color:#b64726}button:disabled{opacity:.5;cursor:wait}
+.hidden,[hidden]{display:none!important}
+.header{background:#2b2a2f;color:#fff;border-bottom:3px solid var(--orange);display:flex;align-items:center;justify-content:space-between;padding:17px 24px;gap:15px}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-weight:900;font-size:27px;letter-spacing:-1px}
+.mark{border:6px solid var(--orange);padding:0 7px;color:var(--orange);font-size:31px;line-height:36px}
+.brand small{font-size:12px;font-weight:400;letter-spacing:0;flex-basis:100%;color:#dedee0;margin-top:-8px}
+.header-user{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:end}
+.header-user small{color:#ddd;display:block;text-align:right}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 16px;color:var(--ink);font-weight:700}
+.btn.orange{background:var(--orange);border-color:var(--orange);color:#191919}
+.btn:hover:not(:disabled){filter:brightness(.97)}
+.shell{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 100px)}
+aside{border-right:1px solid var(--line);padding:18px 9px}
+aside button{display:block;background:none;border:none;text-align:left;width:100%;padding:13px 15px;border-radius:9px;font-weight:700;color:var(--ink)}
+aside button.on{background:#fff0e9;color:#a74720;border-left:3px solid var(--orange)}
+main{padding:27px 28px 45px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:17px}
+h1{font-size:30px;line-height:1.15;margin:0 0 7px}
+.sub{color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+.metric{border:1px solid var(--line);border-top:3px solid var(--orange);padding:17px;border-radius:13px}
+.metric small{color:var(--muted);display:block}.metric strong{display:block;font-size:28px;margin-top:6px}
+.panel,.object{border:1px solid var(--line);border-radius:13px;background:white;margin-bottom:14px}
+.panel{padding:17px}.object{overflow:hidden}
+.filters{display:grid;grid-template-columns:2fr 1.3fr 1fr;gap:12px;margin-bottom:22px}
+.filters label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+input,select{width:100%;border:1px solid #d6d9de;border-radius:9px;padding:11px;background:#fff;color:var(--ink)}
+.object summary{list-style:none;cursor:pointer;padding:14px 16px;border-top:3px solid var(--orange);background:#f8f9fa;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.object summary::-webkit-details-marker{display:none}
+.object summary b{font-size:16px}.object-count{color:var(--muted);font-size:12px}
+.object-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px}
+.vacancy{border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}
+.vacancy .name{font-size:16px;font-weight:800;margin-bottom:5px}
+.vacancy .mini{color:var(--muted);font-size:12px}
+.count{font-size:25px;font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.chip{display:inline-block;border-radius:999px;background:#fff0e8;color:#a04420;font-weight:700;padding:3px 8px;font-size:12px}
+.chip.red{background:#fde8e8;color:#a03037}.chip.yellow{background:#fff1d6;color:#865b14}
+.vacancy details{margin-top:8px}.vacancy details summary{cursor:pointer;background:none;border:0;padding:5px 0;color:#a74720;font-size:13px}
+.detail-row{font-size:12px;padding:3px 0;border-bottom:1px solid #f1f1f1;overflow-wrap:anywhere}
+.line{padding:13px 4px;border-bottom:1px solid var(--line)}.line:last-child{border:0}
+.notice{background:#fff3eb;border:1px solid #ffd4c2;padding:11px 14px;border-radius:9px;color:#8c441d;margin-bottom:16px}
+.login-wrap{display:flex;justify-content:center;align-items:center;min-height:calc(100vh - 100px);padding:25px}
+.login{width:min(100%,470px);border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:15px;padding:28px;box-shadow:0 12px 36px #00000012}
+.login h1{font-size:25px;margin:12px 0 8px}.login label{display:block;font-weight:700;margin:16px 0 6px}
+.error{color:#b13b40;margin-top:12px;white-space:pre-wrap}
+.empty{color:var(--muted);text-align:center;padding:30px 12px}
+#app-loading{padding:25px;text-align:center}
+@media(max-width:1000px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.object-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.shell{display:block}aside{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line);gap:4px;padding:6px}aside button{min-width:max-content;width:auto}main{padding:19px 13px}.header{padding:12px}.brand{font-size:20px}.mark{font-size:22px;line-height:28px}.object-items{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.metrics{gap:8px}.metric{padding:11px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="brand"><span class="mark">К</span>ДЕЛУ!<small>Потребность объектов</small></div>
+  <div class="header-user" id="header-user"><span>Рабочая копия · защищённый вход</span></div>
+</header>
+<div id="auth-container" class="login-wrap">
+  <form class="login" id="login-form">
+    <div class="sub">КДелу! · Доступ сотрудника</div>
+    <h1>Вход в систему</h1>
+    <p class="sub">Войдите под своей подтверждённой учётной записью. Доступ к объектам определяется ролью и правами сотрудника.</p>
+    <label for="email">Рабочая электронная почта</label>
+    <input id="email" type="email" autocomplete="username" required placeholder="name@company.ru">
+    <label for="password">Пароль</label>
+    <input id="password" type="password" autocomplete="current-password" required minlength="6">
+    <button class="btn orange" id="login-btn" type="submit" style="width:100%;margin-top:18px">Войти</button>
+    <div class="error" id="login-error" role="alert"></div>
+    <p class="sub" style="font-size:12px">Учётную запись подключает руководитель. Здесь нет публичной регистрации.</p>
+    <a href="index.html">Открыть безопасную демоверсию</a>
+  </form>
+</div>
+<div id="app-loading" hidden>Проверяем доступ...</div>
+<div class="shell" id="shell" hidden>
+  <aside id="nav">
+    <button class="on" data-page="needs">▦ Заявки</button>
+    <button data-page="list">☷ Список потребности</button>
+    <button data-page="history">◷ Изменения</button>
+    <button data-page="summary">▤ Сводка руководителя</button>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+"use strict";
+const API_URL = "https://etehxnjephenotayjdms.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_UR2gGULrdwsHuDQpBZky4Q_bnhJ4l1B";
+const FUNCTION_URL = API_URL + "/functions/v1/kdelu-potrebnost-api";
+const SESSION_KEY = "kdelu_portal_session_v1";
+let session = null;
+let db = null;
+let page = "needs";
+let search = "";
+let filterObject = "";
+let filterPriority = "Все";
+const $ = id => document.getElementById(id);
+function esc(x) {
+  return String(x == null ? "" : x).replace(/[&<>"']/g,c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+function textErr(e) {
+  const v = String(e && e.message || e || "");
+  if (/invalid login credentials/i.test(v)) return "Проверьте почту и пароль.";
+  if (/email not confirmed/i.test(v)) return "Подтвердите адрес электронной почты.";
+  return v || "Не удалось выполнить запрос.";
+}
+async function authRequest(endpoint, payload, token) {
+  const response = await fetch(API_URL+"/auth/v1/"+endpoint,{
+    method:"POST",
+    headers:{"apikey":PUBLISHABLE_KEY,"Content-Type":"application/json",
+      ...(token ? {Authorization:"Bearer "+token}: {})},
+    body:JSON.stringify(payload||{})
+  });
+  const data = await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.msg||data.error_description||data.message||"Ошибка авторизации");
+  return data;
+}
+function keepSession(data) {
+  session = {access_token:data.access_token,refresh_token:data.refresh_token,
+    expires_at:Math.floor(Date.now()/1000)+(Number(data.expires_in)||3600)};
+  sessionStorage.setItem(SESSION_KEY,JSON.stringify(session));
+}
+function clearSession(){
+  session = null; db = null;
+  try{sessionStorage.removeItem(SESSION_KEY)}catch(_){}
+}
+async function ensureSession() {
+  if(!session || !session.access_token)throw Error("Необходимо войти в систему");
+  if(session.expires_at && session.expires_at*1000 > Date.now()+60000)return;
+  if(!session.refresh_token)throw Error("Срок сессии истёк. Войдите ещё раз.");
+  const fresh=await authRequest("token?grant_type=refresh_token",{refresh_token:session.refresh_token});
+  keepSession(fresh);
+}
+function setLoading(flag){
+  $("app-loading").hidden=!flag;
+  if(flag){$("auth-container").hidden=true;$("shell").hidden=true}
+}
+function showLogin(message) {
+  $("auth-container").hidden=false;
+  $("shell").hidden=true;
+  $("app-loading").hidden=true;
+  $("header-user").textContent="Рабочая копия · защищённый вход";
+  $("login-error").textContent=message||"";
+}
+async function readDatabase() {
+  await ensureSession();
+  const response=await fetch(FUNCTION_URL,{
+    method:"POST",
+    headers:{"apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+session.access_token,
+      "Content-Type":"application/json"},
+    body:JSON.stringify({action:"getAppData"}),
+    cache:"no-store"
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(result.error||"Не удалось получить данные");
+  if(!result || !result.user || !Array.isArray(result.requests))throw Error("Сервер вернул неполные данные");
+  return result;
+}
+async function loadData(){
+  setLoading(true);
+  try{
+    db=await readDatabase();
+    $("auth-container").hidden=true;$("shell").hidden=false;$("app-loading").hidden=true;
+    $("header-user").innerHTML="<span><b>"+esc(db.user.name)+"</b><small>"+esc(db.user.role)+"</small></span>"
+      +'<button id="logout" class="btn" type="button">Выйти</button>';
+    $("logout").addEventListener("click",logout);
+    page="needs";render();
+  }catch(e){
+    showLogin(textErr(e)+(String(e.message||"").includes("не активирована")?"\nОбратитесь к руководителю, чтобы включить доступ.":""));
+  }
+}
+function requestGender(r){
+  const mode=r.sexMode||r.mode||"Без уточнения";
+  const male=r.maleCount??r.male, female=r.femaleCount??r.female;
+  if(mode==="М+Ж")return "М: "+(male??"—")+" · Ж: "+(female??"—");
+  if(mode==="М")return "М: "+(male??r.need);
+  if(mode==="Ж")return "Ж: "+(female??r.need);
+  return mode;
+}
+function activeRequests(){
+  return (db?.requests||[]).filter(r=>r.status==="Активна");
+}
+function getVisible(){
+  return (db?.requests||[]).filter(r=>{
+    if(page!=="history"&&page!=="summary"&&r.status!=="Активна")return false;
+    if(filterObject&&r.object!==filterObject)return false;
+    if(filterPriority!=="Все"&&r.priority!==filterPriority)return false;
+    return [r.object,r.job,r.comment,r.manager,r.id]
+      .join(" ").toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru"));
+  });
+}
+function countsHTML(){
+  const active=activeRequests();
+  const people=active.reduce((n,r)=>n+(Number(r.need)||0),0);
+  const urgent=active.filter(r=>r.priority==="Срочно"||r.priority==="Критично").length;
+  const stale=active.filter(r=>r.freshness!=="Актуальна").length;
+  const metrics=[["Активные заявки",active.length],["Нужно человек",people],
+    ["Срочные заявки",urgent],["Требуют подтверждения",stale]];
+  return '<div class="metrics">'+metrics.map(m=>
+    '<div class="metric"><small>'+esc(m[0])+'</small><strong>'+esc(m[1])+'</strong></div>').join("")+'</div>';
+}
+function viewNeeds(){
+  const rows=getVisible();
+  const groups=new Map();
+  rows.forEach(r=>{if(!groups.has(r.object))groups.set(r.object,[]);groups.get(r.object).push(r)});
+  if(!rows.length)return '<div class="empty">По выбранным фильтрам вакансий нет.</div>';
+  return [...groups].sort((a,b)=>a[0].localeCompare(b[0],"ru")).map(([name,items])=>{
+    const people=items.reduce((sum,r)=>sum+(Number(r.need)||0),0);
+    return '<details class="object" open><summary><b>🏭 '+esc(name)+'</b><span class="object-count">'
+      +items.length+' вакансий · '+people+' чел.</span></summary><div class="object-items">'
+      +items.map(r=>{
+        const danger=r.priority==="Критично"?"red":r.priority==="Срочно"?"yellow":"";
+        return '<article class="vacancy"><div class="name">'+esc(r.job)+'</div>'
+          +'<span class="mini">'+esc(r.id)+'</span>'
+          +'<div class="chips"><span class="chip '+danger+'">'+esc(r.priority)+'</span>'
+          +'<span class="chip">'+esc(requestGender(r))+'</span></div>'
+          +'<div><strong class="count">'+esc(r.need)+'</strong> человек</div>'
+          +'<details><summary>Подробнее ▾</summary>'
+          +'<div class="detail-row">Пол потребности: <b>'+esc(r.sexMode||r.mode||"Без уточнения")+'</b></div>'
+          +'<div class="detail-row">Мужчин: <b>'+esc(r.maleCount??r.male??"—")+'</b></div>'
+          +'<div class="detail-row">Женщин: <b>'+esc(r.femaleCount??r.female??"—")+'</b></div>'
+          +'<div class="detail-row">Смена: '+esc(r.shift)+'</div>'
+          +'<div class="detail-row">График: '+esc(r.schedule)+'</div>'
+          +'<div class="detail-row">Тип: '+esc(r.type)+'</div>'
+          +'<div class="detail-row">Дата выхода: '+esc(r.date||"По графику")+'</div>'
+          +'<div class="detail-row">Статус: '+esc(r.status)+'</div>'
+          +'<div class="detail-row">Менеджер: '+esc(r.manager)+'</div>'
+          +'<div class="detail-row">Подтверждено: '+esc(r.confirmed||"Нет")+'</div>'
+          +(r.comment?'<div class="detail-row">Комментарий: '+esc(r.comment)+'</div>':"")
+          +'</details></article>';
+      }).join("")+'</div></details>';
+  }).join("");
+}
+function filtersHTML(){
+  return '<div class="filters">'
+    +'<div><label>Поиск</label><input id="search-input" placeholder="Объект, вакансия, менеджер" value="'+esc(search)+'"></div>'
+    +'<div><label>Объект</label><select id="filter-object"><option value="">Все объекты</option>'
+    +(db.objects||[]).map(o=>'<option '+(filterObject===o.name?'selected ':'')+'value="'+esc(o.name)+'">'+esc(o.name)+'</option>').join("")
+    +'</select></div>'
+    +'<div><label>Приоритет</label><select id="filter-priority">'
+    +["Все","Обычный","Срочно","Критично"].map(x=>'<option '+(filterPriority===x?'selected ':'')+'>'+x+'</option>').join("")
+    +'</select></div></div>';
+}
+function viewHistory(){
+  const h=(db?.history||[]).slice(0,250);
+  return '<div class="panel">'+(h.length?h.map(x=>
+    '<div class="line"><small class="sub">'+esc(x.at)+' · '+esc(x.by)+'</small>'
+    +'<div><b>'+esc(x.object)+' · '+esc(x.job)+'</b></div>'
+    +'<div>'+esc(x.action)+' · '+esc(x.field)+' · '+esc(x.before)+' → '+esc(x.after)+'</div>'
+    +(x.note?'<small class="sub">'+esc(x.note)+'</small>':"")+'</div>').join("")
+    :'<div class="empty">История пока пуста.</div>')+'</div>';
+}
+function viewSummary(){
+  const active=activeRequests();const grouped=new Map();
+  active.forEach(r=>{if(!grouped.has(r.object))grouped.set(r.object,[]);grouped.get(r.object).push(r)});
+  return '<div class="panel"><b>Актуальная потребность по объектам</b></div>'
+    +[...grouped].sort((a,b)=>b[1].reduce((x,r)=>x+Number(r.need||0),0)-a[1].reduce((x,r)=>x+Number(r.need||0),0))
+    .map(([name,items])=>'<div class="panel"><b>'+esc(name)+'</b> · '
+      +items.reduce((n,r)=>n+Number(r.need||0),0)+' человек'
+      +items.map(r=>'<div class="line">'+esc(r.job)+' · '+esc(requestGender(r))+' · <b>'+esc(r.need)+'</b> чел.</div>').join("")
+      +'</div>').join("");
+}
+function render(){
+  if(!db)return;
+  [...document.querySelectorAll("[data-page]")].forEach(b=>b.classList.toggle("on",b.dataset.page===page));
+  const titles={needs:"Актуальная потребность",list:"Список потребности",history:"История изменений",summary:"Сводка руководителя"};
+  const banner='<div class="notice">Тестовая копия рабочих данных. Синхронизация с Google-таблицей пока не включена. Изменение заявок на этом сайте недоступно.</div>';
+  const actions='<button id="refresh" class="btn" type="button">↻ Обновить</button>';
+  const top='<div class="top"><div><h1>'+titles[page]+'</h1><div class="sub">КДелу! · Защищённый просмотр</div></div>'+actions+'</div>';
+  let body="";
+  if(page==="needs"||page==="list")body=countsHTML()+filtersHTML()+viewNeeds();
+  else if(page==="history")body=viewHistory();
+  else body=countsHTML()+viewSummary();
+  $("main").innerHTML=top+banner+body;
+  $("refresh").addEventListener("click",loadData);
+  const s=$("search-input"),o=$("filter-object"),p=$("filter-priority");
+  if(s){s.addEventListener("input",()=>{search=s.value;replaceList()})}
+  if(o){o.addEventListener("change",()=>{filterObject=o.value;replaceList()})}
+  if(p){p.addEventListener("change",()=>{filterPriority=p.value;replaceList()})}
+}
+function replaceList(){
+  const container=$("list-results");
+  if(container)container.innerHTML=viewNeeds();
+  else {
+    const s=document.activeElement?.id;
+    const cursor=document.activeElement?.selectionStart;
+    render();
+    if(s==="search-input"){const el=$("search-input");el.focus();if(Number.isInteger(cursor))el.setSelectionRange(cursor,cursor)}
+  }
+}
+async function logout(){
+  const token=session?.access_token;
+  clearSession();showLogin("");
+  if(token){try{await authRequest("logout",{},token)}catch(_){}}
+}
+$("login-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("login-error").textContent="";
+  const btn=$("login-btn");btn.disabled=true;btn.textContent="Проверяем...";
+  try {
+    const data=await authRequest("token?grant_type=password",{
+      email:$("email").value.trim(),password:$("password").value
+    });
+    keepSession(data);$("password").value="";
+    await loadData();
+  }catch(err){showLogin(textErr(err))}
+  finally{btn.disabled=false;btn.textContent="Войти"}
+});
+$("nav").addEventListener("click",e=>{
+  const b=e.target.closest("[data-page]");
+  if(b){page=b.dataset.page;search="";filterObject="";filterPriority="Все";render()}
+});
+(async()=>{
+  try {
+    session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null");
+    if(session?.access_token)await loadData();
+    else showLogin("");
+  }catch(e){clearSession();showLogin("")}
+})();
+</script>
+</body>
+</html>
