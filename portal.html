@@ -6747,14 +6747,7 @@ render();
         +rows.map(r=>r.object+' / '+r.job+' · '+r.need+' чел. · '+genderLabel(r)).join('\n');
       return {digest,digestHtml:'<pre>'+esc(digest)+'</pre>'};
     }
-    if(name==='getTodayChanges')return {
-      categories:[
-        {key:'new',title:'Новые заявки',icon:'✳',events:[],count:0},
-        {key:'up',title:'Увеличено',icon:'↗',events:[],count:0},
-        {key:'down',title:'Уменьшено',icon:'↘',events:[],count:0},
-        {key:'closed',title:'Закрыто',icon:'✓',events:[],count:0}
-      ],confirmations:0,digest:'Данные за сегодня пока недоступны в копии.'
-    };
+    if(name==='getTodayChanges')throw Error('Сверка изменений за сегодня с рабочей таблицей ещё не подключена.');
     if(name==='kdManagerAccessList')
       return {objects:(state.data?.objects||[]).map(o=>o.name),managers:[]};
     if(name==='getRecruitmentReview')
