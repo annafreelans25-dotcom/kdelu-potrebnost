@@ -6772,6 +6772,13 @@ render();
       if(name==='quickChangeNeed')request.mode=current.mode||'Без уточнения';
       return write(name,request);
     }
+    if(name==='takeRequest'){
+      if(!recruiter())throw Error('Принять заявку может только рекрутер.');
+      const id=String(args[1]||'');
+      const current=(state.data?.requests||[]).find(r=>String(r.id)===id);
+      if(!current?.rowVersion)throw Error('Обновите список перед принятием заявки.');
+      return write(name,{id,expectedVersion:current.rowVersion,take:Boolean(args[3])});
+    }
     if(name==='logoutSession'){
       const token=args[0]||session?.access_token;
       clean();
@@ -6809,7 +6816,7 @@ render();
       '<input id="access" type="password" required autocomplete="current-password">'+
       '<button class="btn primary" type="submit" style="width:100%;margin-top:15px">Войти</button>'+
       '<p id="loginError" role="alert" style="color:#b13b40">'+esc(message)+'</p>'+
-      '</form><p class="muted">Тестовая база. Руководитель создаёт заявки; руководитель и назначенные менеджеры могут их редактировать. Рабочая Google-таблица не изменяется.</p>'+
+      '</form><p class="muted">Тестовая база. Руководитель и назначенные менеджеры создают и редактируют заявки; рекрутеры принимают их в работу. Рабочая Google-таблица не изменяется.</p>'+
       '</div></div>';
     document.getElementById('secure-start')?.remove();
   };
@@ -6837,8 +6844,9 @@ render();
       main.querySelectorAll('[data-action],[data-kdq-action],[data-bulk-action],#kd-save').forEach(button=>{
         const action=button.dataset.action;
         const permitted=['logout','refresh','copy','dismiss'].includes(action||'') ||
-          (action==='new' && state.data?.user?.role==='Руководитель') ||
-          (['edit','close','confirm','quick-need'].includes(action||'') && manager());
+          (action==='new' && manager()) ||
+          (['edit','close','confirm','quick-need'].includes(action||'') && manager()) ||
+          (['take','untake'].includes(action||'') && recruiter());
         if(!permitted){
           button.disabled=true;
           button.setAttribute('aria-disabled','true');
@@ -6850,7 +6858,7 @@ render();
     }
     document.getElementById('secure-start')?.remove();
   };
-  const allowed=new Set(['logout','refresh','copy','dismiss','new','edit','close','confirm','quick-need']);
+  const allowed=new Set(['logout','refresh','copy','dismiss','new','edit','close','confirm','quick-need','take','untake']);
   window.addEventListener('click',e=>{
     const target=e.target;
     if(!(target instanceof Element))return;
@@ -6858,8 +6866,9 @@ render();
     const editor=target.closest('[data-bulk-action],#kd-save');
     const quickEditor=target.closest('[data-kdq-action]');
     if(editor||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
-      (button.dataset.action==='new' && state.data?.user?.role!=='Руководитель') ||
-      (['edit','close','confirm','quick-need'].includes(button.dataset.action) && !manager())))){
+      (button.dataset.action==='new' && !manager()) ||
+      (['edit','close','confirm','quick-need'].includes(button.dataset.action) && !manager()) ||
+      (['take','untake'].includes(button.dataset.action) && !recruiter())))){
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
       toast(readonlyMsg,true);
     }
