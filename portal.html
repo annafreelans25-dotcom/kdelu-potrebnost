@@ -6664,8 +6664,8 @@ render();
 })();
 
 
-/* КДелу! Потребность: оригинальный интерфейс с защищённым доступом Supabase.
-   Только чтение тестовой копии: все изменения заблокированы на клиенте и API. */
+/* КДелу! Потребность: тестовый кабинет Supabase.
+   Создание заявок доступно руководителю. Остальные изменения пока закрыты. */
 (function installSecureView(){
   'use strict';
   const BASE='https://etehxnjephenotayjdms.supabase.co';
@@ -6733,9 +6733,20 @@ render();
     if(!response.ok)throw Error(data.error||'Не удалось получить заявки.');
     return dataWithSex(data);
   }
-  const readonlyMsg='Редактирование пока закрыто: это проверочный снимок Google-таблицы от 09.12.2026, а не рабочая база.';
+  const readonlyMsg='В тестовом кабинете пока разрешено только создание заявки руководителем. Редактирование, закрытие и массовые операции ещё не подключены.';
   api=async function(name,...args){
     if(name==='getAppData')return read();
+    if(name==='createRequest'){
+      if(state.data?.user?.role!=='Руководитель')throw Error('Создание доступно только руководителю.');
+      const token=await validToken();
+      const response=await fetch(BASE+'/functions/v1/kdelu-potrebnost-api',{
+        method:'POST',headers:{apikey:PUB,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'createRequest',request:args[1]}),cache:'no-store'
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(result.error||'Заявка не сохранена.');
+      return result;
+    }
     if(name==='logoutSession'){
       const token=args[0]||session?.access_token;
       clean();
@@ -6773,7 +6784,7 @@ render();
       '<input id="access" type="password" required autocomplete="current-password">'+
       '<button class="btn primary" type="submit" style="width:100%;margin-top:15px">Войти</button>'+
       '<p id="loginError" role="alert" style="color:#b13b40">'+esc(message)+'</p>'+
-      '</form><p class="muted">Просмотр доступен после входа. Редактирование выключено.</p>'+
+      '</form><p class="muted">Тестовая версия. Руководитель может создавать новые заявки, остальные действия пока закрыты.</p>'+
       '</div></div>';
     document.getElementById('secure-start')?.remove();
   };
@@ -6794,13 +6805,15 @@ render();
     if(main){
       const note=document.createElement('div');
       note.style.cssText='background:#fff1eb;border:1px solid #ffd1be;border-radius:9px;padding:11px 14px;margin:0 0 13px;color:#803e28;font-size:12px';
-      note.textContent='Тестовая копия. Данные из рабочей Google-таблицы по состоянию на 09.12.2026, 12:19 МСК: 18 активных заявок на 67 человек. Автосинхронизация пока не подключена, редактирование отключено.';
+      note.textContent='Тестовый кабинет. Исходные заявки перенесены из Google на 09.12.2026. Новые заявки сохраняются здесь в Supabase, но не появляются в рабочей Google-таблице. Для руководителя открыто создание заявок, остальное пока только просмотр.';
       main.prepend(note);
     }
     if(main){
       main.querySelectorAll('[data-action],[data-kdq-action],[data-bulk-action],#kd-save').forEach(button=>{
         const action=button.dataset.action;
-        if(!['logout','refresh','copy'].includes(action||'')){
+        const permitted=['logout','refresh','copy','dismiss'].includes(action||'') ||
+          (action==='new' && state.data?.user?.role==='Руководитель');
+        if(!permitted){
           button.disabled=true;
           button.setAttribute('aria-disabled','true');
           button.title=readonlyMsg;
@@ -6811,13 +6824,14 @@ render();
     }
     document.getElementById('secure-start')?.remove();
   };
-  const allowed=new Set(['logout','refresh','copy']);
+  const allowed=new Set(['logout','refresh','copy','dismiss','new']);
   window.addEventListener('click',e=>{
     const target=e.target;
     if(!(target instanceof Element))return;
     const button=target.closest('[data-action]');
     const editor=target.closest('[data-kdq-action],[data-bulk-action],#kd-save');
-    if(editor||(button && !allowed.has(button.dataset.action))){
+    if(editor||(button && (!allowed.has(button.dataset.action) ||
+      (button.dataset.action==='new' && state.data?.user?.role!=='Руководитель')))){
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
       toast(readonlyMsg,true);
     }
