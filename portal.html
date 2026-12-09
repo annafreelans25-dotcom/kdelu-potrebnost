@@ -5869,8 +5869,8 @@ const nav = document.querySelector('nav');
 
       if (!data.managers.length) {
         status.textContent =
-          'Менеджеров пока нет. ' +
-          'Добавь их во вкладку «Доступы».';
+          'Менеджеров пока нет в Supabase. ' +
+          'Нужны личные учётные записи сотрудников.';
 
         return;
       }
@@ -6015,7 +6015,8 @@ const nav = document.querySelector('nav');
         manager.row,
         manager.name,
         [...draft],
-        manager.raw
+        manager.raw,
+        manager.objects
       );
 
       alert(
@@ -6802,8 +6803,15 @@ render();
       return {digest,digestHtml:'<pre>'+esc(digest)+'</pre>'};
     }
     if(name==='getTodayChanges')throw Error('Сверка изменений за сегодня с рабочей таблицей ещё не подключена.');
-    if(name==='kdManagerAccessList')
-      return {objects:(state.data?.objects||[]).map(o=>o.name),managers:[]};
+    if(name==='kdManagerAccessList'){
+      if(state.data?.user?.role!=='Руководитель')throw Error('Нет прав руководителя.');
+      return write(name,{});
+    }
+    if(name==='kdManagerAccessSave'){
+      if(state.data?.user?.role!=='Руководитель')throw Error('Нет прав руководителя.');
+      return write(name,{userId:args[4],managerName:args[2],
+        objects:args[3],expectedObjects:args[5]});
+    }
     if(name==='getRecruitmentReview')
       throw Error('Учёт ознакомлений пока не подключён к копии.');
     if(name==='getNeedDynamics')
@@ -6856,7 +6864,8 @@ render();
         const permitted=['logout','refresh','copy','dismiss'].includes(action||'') ||
           (action==='new' && manager()) ||
           (['edit','close','confirm','quick-need'].includes(action||'') && manager()) ||
-          (['take','untake'].includes(action||'') && recruiter());
+          (['take','untake'].includes(action||'') && recruiter()) ||
+          (button.id==='kd-save' && state.data?.user?.role==='Руководитель');
         if(!permitted){
           button.disabled=true;
           button.setAttribute('aria-disabled','true');
@@ -6876,7 +6885,7 @@ render();
     const editor=target.closest('#kd-save');
     const bulkEditor=target.closest('[data-bulk-action]');
     const quickEditor=target.closest('[data-kdq-action]');
-    if(editor||(bulkEditor&&!manager())||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
+    if((editor&&state.data?.user?.role!=='Руководитель')||(bulkEditor&&!manager())||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
       (button.dataset.action==='new' && !manager()) ||
       (['edit','close','confirm','quick-need'].includes(button.dataset.action) && !manager()) ||
       (['take','untake'].includes(button.dataset.action) && !recruiter())))){
