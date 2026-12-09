@@ -6746,8 +6746,18 @@ render();
   const readonlyMsg='Эта операция ещё не подключена в тестовом кабинете.';
   api=async function(name,...args){
     if(name==='getAppData')return read();
+    if(name==='createManyRequests'){
+      if(!manager())throw Error('Создавать заявки может только руководитель или менеджер.');
+      const form=document.getElementById('bulkNeedsForm');
+      if(!form)throw Error('Форма создания заявок уже закрыта. Откройте её снова.');
+      if(!form.dataset.bulkRequestId){
+        if(!globalThis.crypto?.randomUUID)throw Error('Нужен современный браузер с безопасным подключением HTTPS.');
+        form.dataset.bulkRequestId=crypto.randomUUID();
+      }
+      return write('createManyRequests',{...(args[1]||{}),batchId:form.dataset.bulkRequestId});
+    }
     if(name==='createRequest'){
-      if(state.data?.user?.role!=='Руководитель')throw Error('Создание доступно только руководителю.');
+      if(!manager())throw Error('Создание доступно только руководителю и менеджерам объектов.');
       const token=await validToken();
       const response=await fetch(BASE+'/functions/v1/kdelu-potrebnost-api',{
         method:'POST',headers:{apikey:PUB,Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -6863,9 +6873,10 @@ render();
     const target=e.target;
     if(!(target instanceof Element))return;
     const button=target.closest('[data-action]');
-    const editor=target.closest('[data-bulk-action],#kd-save');
+    const editor=target.closest('#kd-save');
+    const bulkEditor=target.closest('[data-bulk-action]');
     const quickEditor=target.closest('[data-kdq-action]');
-    if(editor||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
+    if(editor||(bulkEditor&&!manager())||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
       (button.dataset.action==='new' && !manager()) ||
       (['edit','close','confirm','quick-need'].includes(button.dataset.action) && !manager()) ||
       (['take','untake'].includes(button.dataset.action) && !recruiter())))){
