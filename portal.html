@@ -6733,7 +6733,17 @@ render();
     if(!response.ok)throw Error(data.error||'Не удалось получить заявки.');
     return dataWithSex(data);
   }
-  const readonlyMsg='В тестовом кабинете пока разрешено только создание заявки руководителем. Редактирование, закрытие и массовые операции ещё не подключены.';
+  async function write(action, request) {
+    const token=await validToken();
+    const response=await fetch(BASE+'/functions/v1/kdelu-potrebnost-api',{
+      method:'POST',headers:{apikey:PUB,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({action,request}),cache:'no-store'
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw Error(result.error||'Не удалось сохранить изменение.');
+    return result;
+  }
+  const readonlyMsg='Эта операция ещё не подключена в тестовом кабинете.';
   api=async function(name,...args){
     if(name==='getAppData')return read();
     if(name==='createRequest'){
@@ -6747,6 +6757,21 @@ render();
       if(!response.ok)throw Error(result.error||'Заявка не сохранена.');
       return result;
     }
+    if(['updateRequest','kdQuickNeedSave','quickChangeNeed','closeRequest','confirmRequest'].includes(name)){
+      if(!manager())throw Error('У вашей роли нет прав на редактирование.');
+      const id=String(name==='kdQuickNeedSave'?args[1]?.id:args[1]||'');
+      const current=(state.data?.requests||[]).find(r=>String(r.id)===id);
+      if(!current?.rowVersion)throw Error('Обновите список перед изменением заявки.');
+      const request={id,expectedVersion:current.rowVersion};
+      if(name==='updateRequest')Object.assign(request,args[3]||{});
+      if(name==='kdQuickNeedSave')Object.assign(request,args[1]||{});
+      if(name==='quickChangeNeed')request.need=args[3];
+      if(name==='closeRequest')request.reason=args[3];
+      request.id=id;
+      request.expectedVersion=current.rowVersion;
+      if(name==='quickChangeNeed')request.mode=current.mode||'Без уточнения';
+      return write(name,request);
+    }
     if(name==='logoutSession'){
       const token=args[0]||session?.access_token;
       clean();
@@ -6755,7 +6780,7 @@ render();
     }
     if(name==='todayDigest'){
       const rows=(state.data?.requests||[]).filter(r=>r.status==='Активна');
-      const digest='КДелу! Потребность · СРЕЗ 09.12.2026 (НЕ В РЕАЛЬНОМ ВРЕМЕНИ)\n'
+      const digest='КДелу! Потребность · данные тестовой базы на '+new Date().toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+'\n'
         +rows.map(r=>r.object+' / '+r.job+' · '+r.need+' чел. · '+genderLabel(r)).join('\n');
       return {digest,digestHtml:'<pre>'+esc(digest)+'</pre>'};
     }
@@ -6784,7 +6809,7 @@ render();
       '<input id="access" type="password" required autocomplete="current-password">'+
       '<button class="btn primary" type="submit" style="width:100%;margin-top:15px">Войти</button>'+
       '<p id="loginError" role="alert" style="color:#b13b40">'+esc(message)+'</p>'+
-      '</form><p class="muted">Тестовая версия. Руководитель может создавать новые заявки, остальные действия пока закрыты.</p>'+
+      '</form><p class="muted">Тестовая база. Руководитель создаёт заявки; руководитель и назначенные менеджеры могут их редактировать. Рабочая Google-таблица не изменяется.</p>'+
       '</div></div>';
     document.getElementById('secure-start')?.remove();
   };
@@ -6805,14 +6830,15 @@ render();
     if(main){
       const note=document.createElement('div');
       note.style.cssText='background:#fff1eb;border:1px solid #ffd1be;border-radius:9px;padding:11px 14px;margin:0 0 13px;color:#803e28;font-size:12px';
-      note.textContent='Тестовый кабинет. Исходные заявки перенесены из Google на 09.12.2026. Новые заявки сохраняются здесь в Supabase, но не появляются в рабочей Google-таблице. Для руководителя открыто создание заявок, остальное пока только просмотр.';
+      note.textContent='Тестовый кабинет Supabase. Создание, редактирование и закрытие сохраняются в тестовой базе с историей. Рабочая Google-система отдельно. Резерв в тестовую Google-таблицу планируется раз в час, это не мгновенная синхронизация.';
       main.prepend(note);
     }
     if(main){
       main.querySelectorAll('[data-action],[data-kdq-action],[data-bulk-action],#kd-save').forEach(button=>{
         const action=button.dataset.action;
         const permitted=['logout','refresh','copy','dismiss'].includes(action||'') ||
-          (action==='new' && state.data?.user?.role==='Руководитель');
+          (action==='new' && state.data?.user?.role==='Руководитель') ||
+          (['edit','close','confirm','quick-need'].includes(action||'') && manager());
         if(!permitted){
           button.disabled=true;
           button.setAttribute('aria-disabled','true');
@@ -6824,14 +6850,16 @@ render();
     }
     document.getElementById('secure-start')?.remove();
   };
-  const allowed=new Set(['logout','refresh','copy','dismiss','new']);
+  const allowed=new Set(['logout','refresh','copy','dismiss','new','edit','close','confirm','quick-need']);
   window.addEventListener('click',e=>{
     const target=e.target;
     if(!(target instanceof Element))return;
     const button=target.closest('[data-action]');
-    const editor=target.closest('[data-kdq-action],[data-bulk-action],#kd-save');
-    if(editor||(button && (!allowed.has(button.dataset.action) ||
-      (button.dataset.action==='new' && state.data?.user?.role!=='Руководитель')))){
+    const editor=target.closest('[data-bulk-action],#kd-save');
+    const quickEditor=target.closest('[data-kdq-action]');
+    if(editor||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
+      (button.dataset.action==='new' && state.data?.user?.role!=='Руководитель') ||
+      (['edit','close','confirm','quick-need'].includes(button.dataset.action) && !manager())))){
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
       toast(readonlyMsg,true);
     }
