@@ -6875,6 +6875,17 @@ render();
         }
       });
     }
+
+    if(state.data?.user?.role==='Руководитель'){
+      const logout=document.querySelector('header [data-action="logout"]');
+      if(logout&&!document.getElementById('openTeamInvites')){
+        const btn=document.createElement('button');
+        btn.type='button'; btn.className='btn small';
+        btn.id='openTeamInvites';btn.textContent='👥 Пригласить сотрудников';
+        btn.style.marginRight='8px';
+        logout.before(btn);
+      }
+    }
     document.getElementById('secure-start')?.remove();
   };
   const allowed=new Set(['logout','refresh','copy','dismiss','new','edit','close','confirm','quick-need','take','untake']);
@@ -6893,10 +6904,150 @@ render();
       toast(readonlyMsg,true);
     }
   },true);
+
+  function passwordInvitationScreen(){
+    el('app').innerHTML=
+      '<div class="loginWrap"><div class="loginBox" style="max-width:450px">'+
+      '<div class="brand">К<span>Делу!</span></div>'+
+      '<p class="muted">Приглашение в тестовую систему</p>'+
+      '<h1>Установите пароль</h1>'+
+      '<p class="muted">Придумайте личный пароль для входа на сайт. Не передавайте его другим сотрудникам.</p>'+
+      '<form id="invitePasswordForm">'+
+      '<label for="invitePass">Новый пароль</label>'+
+      '<input id="invitePass" type="password" minlength="10" required autocomplete="new-password">'+
+      '<label for="invitePassRepeat">Повторите пароль</label>'+
+      '<input id="invitePassRepeat" type="password" minlength="10" required autocomplete="new-password">'+
+      '<button class="btn primary" type="submit" style="width:100%;margin-top:15px">Сохранить пароль и войти</button>'+
+      '<p id="invitePassError" role="alert" style="color:#b13b40"></p>'+
+      '</form></div></div>';
+  }
+  async function processInviteUrl(){
+    const hash=new URLSearchParams(location.hash.replace(/^#/,''));
+    const params=new URLSearchParams(location.search);
+    const inviteToken=hash.get('access_token');
+    const inviteRefresh=hash.get('refresh_token');
+    const hashType=hash.get('type');
+    const error=hash.get('error_description')||params.get('error_description');
+    if(error){
+      history.replaceState(null,'',location.pathname);
+      loginScreen('Ошибка приглашения: '+error);
+      return true;
+    }
+    try{
+      if(hashType==='invite'&&inviteToken&&inviteRefresh){
+        setSession({access_token:inviteToken,refresh_token:inviteRefresh,
+          expires_in:Number(hash.get('expires_in')||3600)});
+        sessionStorage.setItem('kdelu-first-password','1');
+        history.replaceState(null,'',location.pathname);
+        passwordInvitationScreen();
+        return true;
+      }
+      const tokenHash=params.get('token_hash'),type=params.get('type');
+      if(tokenHash&&type==='invite'){
+        const result=await auth('verify',{token_hash:tokenHash,type:'invite'});
+        if(!result.access_token||!result.refresh_token)throw Error('Ссылка приглашения не создала сессию.');
+        setSession(result);
+        sessionStorage.setItem('kdelu-first-password','1');
+        history.replaceState(null,'',location.pathname);
+        passwordInvitationScreen();
+        return true;
+      }
+    }catch(e){
+      clean();
+      history.replaceState(null,'',location.pathname);
+      loginScreen('Не удалось принять приглашение: '+e.message);
+      return true;
+    }
+    return false;
+  }
+  document.addEventListener('submit',async e=>{
+    if(e.target.id!=='invitePasswordForm')return;
+    e.preventDefault();
+    const btn=e.target.querySelector('button[type="submit"]');
+    const errorEl=document.getElementById('invitePassError');
+    const first=document.getElementById('invitePass').value;
+    const second=document.getElementById('invitePassRepeat').value;
+    if(first.length<10){errorEl.textContent='Пароль должен содержать не менее 10 символов.';return}
+    if(first!==second){errorEl.textContent='Пароли не совпадают.';return}
+    btn.disabled=true;
+    errorEl.textContent='';
+    try{
+      const token=await validToken();
+      const response=await fetch(BASE+'/auth/v1/user',{
+        method:'PUT',
+        headers:{apikey:PUB,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({password:first}),cache:'no-store'
+      });
+      const info=await response.json().catch(()=>({}));
+      if(!response.ok)throw Error(info.msg||info.message||info.error_description||'Пароль не сохранён.');
+      sessionStorage.removeItem('kdelu-first-password');
+      state.data=await read();render();
+    }catch(err){errorEl.textContent=err.message;btn.disabled=false}
+  });
+  async function showTeamInvitations(){
+    if(state.data?.user?.role!=='Руководитель')return;
+    document.getElementById('teamInvitesOverlay')?.remove();
+    const overlay=document.createElement('div');
+    overlay.className='overlay';overlay.id='teamInvitesOverlay';
+    overlay.innerHTML=
+      '<section class="modal" style="max-width:640px" role="dialog" aria-modal="true">'+
+      '<div class="top"><div><h2>Приглашения сотрудников</h2>'+
+      '<p class="muted">Доступ к тестовой системе «КДелу! Потребность»</p></div>'+
+      '<button type="button" class="btn small" id="closeTeamInvites">✕</button></div>'+
+      '<div id="teamInviteContent" class="panel">Проверяем сотрудников...</div>'+
+      '<p class="muted" style="margin-top:12px">Приглашение отправляется на почту. Сотрудник самостоятельно создаёт пароль. У менеджера будут права на все объекты, как в прежней системе.</p>'+
+      '</section>';
+    document.body.appendChild(overlay);
+    await refreshTeamInvitations();
+  }
+  async function refreshTeamInvitations(){
+    const host=document.getElementById('teamInviteContent');
+    if(!host)return;
+    try{
+      const data=await write('listTestStaff',{});
+      if(!host.isConnected)return;
+      host.innerHTML=(data.staff||[]).map(s=>
+        '<div style="padding:12px 0;border-bottom:1px solid #e5e8ed">'+
+        '<b>'+esc(s.display_name)+'</b> · '+esc(s.role)+
+        '<div class="muted" style="margin:4px 0 8px">'+esc(s.email)+'</div>'+
+        '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+        '<span class="muted">'+(s.active?'Права назначены':
+          s.hasAccount?'Учётная запись уже есть':'Ещё не приглашён')+'</span>'+
+        (s.hasAccount?'':'<button type="button" class="btn primary small" data-team-invite="'+esc(s.email)+'">Отправить приглашение</button>')+
+        '</div></div>'
+      ).join('')||'Нет сотрудников для приглашения.';
+    }catch(e){host.textContent='Ошибка проверки: '+e.message}
+  }
+  document.addEventListener('click',async e=>{
+    const t=e.target;
+    if(!(t instanceof Element))return;
+    if(t.closest('#openTeamInvites')){
+      e.preventDefault();await showTeamInvitations();return;
+    }
+    if(t.closest('#closeTeamInvites')){
+      e.preventDefault();document.getElementById('teamInvitesOverlay')?.remove();return;
+    }
+    if(t.id==='teamInvitesOverlay'){t.remove();return}
+    const invite=t.closest('[data-team-invite]');
+    if(!invite)return;
+    e.preventDefault();
+    const email=invite.dataset.teamInvite;
+    if(!confirm('Отправить приглашение в тестовую систему на '+email+'?'))return;
+    invite.disabled=true;
+    try{
+      const result=await write('inviteTestStaff',{email});
+      toast(result.message||'Приглашение обработано.');
+      await refreshTeamInvitations();
+    }catch(err){toast(err.message,true);invite.disabled=false}
+  });
   (async()=>{
     try{
+      if(await processInviteUrl())return;
       session=saved();
       if(session?.access_token){
+        if(sessionStorage.getItem('kdelu-first-password')==='1'){
+          passwordInvitationScreen();return;
+        }
         state.token=session.access_token;
         state.data=await read();
         render();
