@@ -6733,7 +6733,7 @@ render();
     if(!response.ok)throw Error(data.error||'Не удалось получить заявки.');
     return dataWithSex(data);
   }
-  const readonlyMsg='Это тестовая копия. Изменение заявок пока отключено.';
+  const readonlyMsg='Редактирование пока закрыто: это проверочный снимок Google-таблицы от 09.12.2026, а не рабочая база.';
   api=async function(name,...args){
     if(name==='getAppData')return read();
     if(name==='logoutSession'){
@@ -6744,7 +6744,7 @@ render();
     }
     if(name==='todayDigest'){
       const rows=(state.data?.requests||[]).filter(r=>r.status==='Активна');
-      const digest='КДелу! Потребность · тестовая копия\n'
+      const digest='КДелу! Потребность · СРЕЗ 09.12.2026 (НЕ В РЕАЛЬНОМ ВРЕМЕНИ)\n'
         +rows.map(r=>r.object+' / '+r.job+' · '+r.need+' чел. · '+genderLabel(r)).join('\n');
       return {digest,digestHtml:'<pre>'+esc(digest)+'</pre>'};
     }
@@ -6794,12 +6794,24 @@ render();
     if(main){
       const note=document.createElement('div');
       note.style.cssText='background:#fff1eb;border:1px solid #ffd1be;border-radius:9px;padding:11px 14px;margin:0 0 13px;color:#803e28;font-size:12px';
-      note.textContent='Тестовая копия Supabase. Рабочая Google-таблица не подключена. Пока доступен только просмотр.';
+      note.textContent='Тестовая копия. Данные из рабочей Google-таблицы по состоянию на 09.12.2026, 12:19 МСК: 18 активных заявок на 67 человек. Автосинхронизация пока не подключена, редактирование отключено.';
       main.prepend(note);
+    }
+    if(main){
+      main.querySelectorAll('[data-action],[data-kdq-action],[data-bulk-action],#kd-save').forEach(button=>{
+        const action=button.dataset.action;
+        if(!['logout','refresh','copy'].includes(action||'')){
+          button.disabled=true;
+          button.setAttribute('aria-disabled','true');
+          button.title=readonlyMsg;
+          button.style.cursor='not-allowed';
+          button.style.opacity='0.55';
+        }
+      });
     }
     document.getElementById('secure-start')?.remove();
   };
-  const allowed=new Set(['logout','refresh','copy','daily-reload','daily-copy']);
+  const allowed=new Set(['logout','refresh','copy']);
   window.addEventListener('click',e=>{
     const target=e.target;
     if(!(target instanceof Element))return;
