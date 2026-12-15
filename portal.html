@@ -6871,10 +6871,12 @@ render();
     if(main){
       main.querySelectorAll('[data-action],[data-kdq-action],[data-bulk-action],#kd-save').forEach(button=>{
         const action=button.dataset.action;
-        const permitted=['logout','refresh','copy','dismiss'].includes(action||'') ||
+        const permitted=['logout','refresh','copy','dismiss','daily-reload','daily-copy'].includes(action||'') ||
           (action==='new' && manager()) ||
           (['edit','close','confirm','quick-need','confirm-all','confirm-object'].includes(action||'') && manager()) ||
-          (['take','untake'].includes(action||'') && recruiter()) ||
+          (['take','untake','review-ack'].includes(action||'') && recruiter()) ||
+          (button.hasAttribute('data-kdq-action') && manager()) ||
+          (button.hasAttribute('data-bulk-action') && manager()) ||
           (button.id==='kd-save' && state.data?.user?.role==='Руководитель');
         if(!permitted){
           button.disabled=true;
