@@ -6812,10 +6812,12 @@ render();
       return write(name,{userId:args[4],managerName:args[2],
         objects:args[3],expectedObjects:args[5]});
     }
-    if(name==='getRecruitmentReview')
-      throw Error('Учёт ознакомлений пока не подключён к копии.');
-    if(name==='getNeedDynamics')
-      throw Error('Динамика по дням пока не подключена к копии.');
+    if(name==='getRecruitmentReview')return write('getRecruitmentReview',{});
+    if(name==='getNeedDynamics')return write('getNeedDynamics',{days:Number(args[1])});
+    if(name==='acknowledgeReviewEvent'){
+      if(!recruiter())throw Error('Ознакомление доступно только рекрутеру.');
+      return write('acknowledgeReviewEvent',{eventId:Number(args[1])});
+    }
     throw Error(readonlyMsg);
   };
   loginScreen=function(err=''){
@@ -6888,7 +6890,7 @@ render();
     }
     document.getElementById('secure-start')?.remove();
   };
-  const allowed=new Set(['logout','refresh','copy','dismiss','new','edit','close','confirm','quick-need','take','untake']);
+  const allowed=new Set(['logout','refresh','copy','dismiss','new','edit','close','confirm','quick-need','take','untake','daily-reload','daily-copy','review-ack']);
   window.addEventListener('click',e=>{
     const target=e.target;
     if(!(target instanceof Element))return;
@@ -6899,7 +6901,7 @@ render();
     if((editor&&state.data?.user?.role!=='Руководитель')||(bulkEditor&&!manager())||(quickEditor&&!manager())||(button && (!allowed.has(button.dataset.action) ||
       (button.dataset.action==='new' && !manager()) ||
       (['edit','close','confirm','quick-need'].includes(button.dataset.action) && !manager()) ||
-      (['take','untake'].includes(button.dataset.action) && !recruiter())))){
+      (['take','untake','review-ack'].includes(button.dataset.action) && !recruiter())))){
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
       toast(readonlyMsg,true);
     }
