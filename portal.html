@@ -5214,7 +5214,8 @@ document.addEventListener('click', async e => {
     const bars = data.dates.map((day, i) => {
       const unknown =
         data.firstLogDay === null ||
-        day < data.firstLogDay;
+        day < data.firstLogDay ||
+        (Array.isArray(data.unverifiedDays) && data.unverifiedDays.includes(day));
 
       const v = unknown ? null : values[i];
 
@@ -5256,7 +5257,15 @@ document.addEventListener('click', async e => {
         ) +
         '. Для выбранного периода пока нет полной базы сравнения. Дни без записей обозначены «—», а не нулём.';
 
+    const historyWarning=Number(data.auditGapCount)>0
+      ? '<div class="dyn-note" style="border-left:3px solid #d68b22;padding:10px 12px;margin:9px 0 14px">'+
+        '<b>Исторические данные требуют сверки.</b> В старой истории '+Number(data.auditGapCount)+
+        ' закрытых заявок без записи о закрытии ('+
+        esc((data.auditGapObjects||[]).join(', '))+'). Промежуточные дни с неустановленным статусом показаны прочерком. Текущая потребность точная, прежние даты пока проверяются.</div>'
+      : '';
+
     body.innerHTML = `
+      ${historyWarning}
       <div class="dyn-overview">
 
         <div class="dyn-kpi">
