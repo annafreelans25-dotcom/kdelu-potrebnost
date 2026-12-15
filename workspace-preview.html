@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>КДелу! · Единый рабочий центр · концепция</title>
+<style>
+:root{--ink:#29282c;--ink2:#3a393f;--orange:#ff6633;--pale:#fff1e9;--bg:#f5f6f8;--line:#e3e5ea;--sub:#7a7e88;--green:#13835b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#2a2b30;font:14px/1.46 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}button,a{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}
+.topbar{height:75px;background:var(--ink);color:#fff;border-bottom:3px solid var(--orange);display:flex;align-items:center;justify-content:space-between;padding:0 28px;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:23px;letter-spacing:-.6px}.brand small{display:block;font-weight:400;color:#d2cfd0;font-size:12px;letter-spacing:0}.logo{display:grid;place-items:center;border:4px solid var(--orange);height:44px;width:44px;color:var(--orange);font-size:29px;font-weight:950;line-height:1}
+.topmeta{display:flex;gap:12px;align-items:center;font-size:12px}.mock{padding:6px 11px;border:1px solid #a66b51;background:#3e322f;color:#ffb18d;border-radius:8px;font-weight:750}.topdate{color:#ddd}
+.layout{display:grid;grid-template-columns:255px minmax(0,1fr);min-height:calc(100vh - 75px)}
+.aside{background:white;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:24px}
+.person{padding:4px 9px;display:flex;align-items:center;gap:10px}.avatar{width:39px;height:39px;border-radius:12px;background:var(--pale);color:#b64a24;display:grid;place-items:center;font-size:18px;font-weight:900}.person strong{display:block}.person small{display:block;color:var(--sub);font-size:12px}
+.rolebox{background:#f7f8fa;border:1px solid var(--line);padding:10px;border-radius:13px}.rolebox label{display:block;color:#7d8190;font-size:11px;font-weight:700;letter-spacing:.4px;margin:0 0 7px 4px;text-transform:uppercase}
+.rolebtn{display:block;border:0;width:100%;text-align:left;background:transparent;border-radius:9px;padding:8px 10px;color:#656975}.rolebtn.selected{background:#fff;box-shadow:0 1px 8px #ddd9d6;color:#cb552b;font-weight:850}
+.menu-title{font-size:11px;font-weight:800;color:#9c9fa6;letter-spacing:.5px;padding:0 12px;margin:4px 0 10px;text-transform:uppercase}
+.menulink{border:0;display:flex;align-items:center;gap:11px;text-align:left;width:100%;background:transparent;padding:10px 11px;border-radius:10px;margin:2px 0;color:#5b616a;font-size:13px}.menulink:hover{background:#f4f5f7}.menulink.active{background:var(--pale);font-weight:800;color:#a54323;border-left:3px solid var(--orange)}.menulink .sym{min-width:18px;font-size:15px;text-align:center}.foot{margin-top:auto;border-top:1px solid var(--line);padding:17px 10px 0;font-size:11px;color:#8a8c94}.foot strong{color:#62666e}
+.main{padding:27px 31px 45px;max-width:1550px;width:100%;margin:0 auto}
+.headline{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}.headline h1{font-size:29px;margin:0 0 5px;letter-spacing:-.8px}.headline p{margin:0;color:var(--sub)}.head-tools{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:10px;font-weight:700;color:#41414a}.btn:focus-visible,.rolebtn:focus-visible,.menulink:focus-visible{outline:3px solid #ffa887;outline-offset:2px}.btn.primary{background:var(--orange);border-color:var(--orange);color:#202027}.btn:hover{filter:brightness(.97)}
+.smallcap{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#9398a0;font-weight:900}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0 23px}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 7px #13131305}.card{padding:19px 19px 15px;min-height:116px;border-top:3px solid #fa9e78}.card .num{font-size:30px;letter-spacing:-1px;font-weight:870;line-height:1.2;margin:9px 0 7px}.card .hint{font-size:11px;color:#9398a0}
+.salarystack{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(250px,.95fr);gap:14px;margin-bottom:22px}
+.salary{position:relative;overflow:hidden;padding:22px 25px;border-radius:17px;background:var(--ink);color:#fff;min-height:185px}.salary:after{content:"₽";position:absolute;right:-5px;top:-75px;font-size:240px;font-weight:900;line-height:1;color:#ffffff0c;pointer-events:none}
+.salary .smallcap{color:#f2af93}.salary .amount{font-size:39px;font-weight:900;margin:10px 0 5px}.salary p{color:#d1cfd0;font-size:12px;margin:0 0 14px;max-width:500px}.salary .breakdown{display:flex;gap:24px;flex-wrap:wrap}.salary .breakdown span{font-size:11px;color:#ddd}.salary .breakdown strong{font-size:14px;color:white;display:block;margin-top:2px}.lock{font-size:11px;color:#ffa578;display:block;margin-top:10px}
+.tasks-mini{padding:19px 22px;min-height:185px}.panel-title{font-weight:850;font-size:17px;margin:0}.taskstat{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eceef1;padding:14px 0;font-size:12px}.taskstat:last-child{border:0}.taskstat b{color:#a74e2c}
+.columns{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:15px;margin-top:16px}.panel{padding:22px 23px}.panel > p{color:var(--sub);margin:5px 0 15px}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick{border:1px solid #e8e8eb;background:#fafafa;border-radius:11px;padding:14px;min-height:96px}.quick b{display:block;font-size:13px}.quick span{color:#868b94;font-size:12px;display:block;margin:6px 0 0}.quick .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#f88853;margin-right:5px}
+.listrow{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #eff0f2;padding:13px 0;font-size:13px}.listrow:last-child{border:0}.listrow .bullet{font-size:17px;color:#ef744b}.listrow b{display:block}.listrow small{display:block;color:#9398a0;margin-top:2px}.tag{border-radius:8px;background:#f6f7fa;padding:4px 7px;color:#747a85;font-size:11px;font-weight:850;white-space:nowrap}
+.modules{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.module{border:1px solid #e6e7e9;background:#fafbfc;border-radius:8px;padding:8px 10px;font-size:12px;color:#525862}
+.preview-note{border-radius:13px;background:#fff6f0;border:1px solid #f5d6ca;padding:13px 16px;margin:20px 0 4px;color:#91503a;font-size:12px}
+.statusdot{display:inline-block;height:8px;width:8px;background:#eaa06c;border-radius:50%;margin-right:6px}
+.crumb{color:#87909b;font-size:12px;margin-bottom:12px}
+.placeholder{display:grid;place-items:center;text-align:center;min-height:340px;padding:28px}.placeholder .big{font-size:40px}.placeholder h2{margin:12px 0 4px}.placeholder p{max-width:550px;color:#898d96}
+.footer{margin-top:18px;color:#a1a4ad;font-size:11px}
+@media(max-width:1140px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.salarystack,.columns{grid-template-columns:1fr}}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.aside{padding:14px 12px 8px;gap:10px}.person,.foot,.menu-title{display:none}.rolebox{display:flex;flex-wrap:wrap;gap:5px}.rolebox label{width:100%}.rolebtn{width:auto}.menu{display:flex;overflow-x:auto;padding-bottom:7px}.menulink{white-space:nowrap;width:auto;font-size:12px}.main{padding:20px 14px}.topdate{display:none}.headline h1{font-size:24px}.salary .amount{font-size:32px}}
+@media(max-width:500px){.topbar{padding:0 12px}.brand{font-size:20px}.mock{font-size:10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:13px}.card .num{font-size:24px}.quick-grid{grid-template-columns:1fr}.panel{padding:16px}.head-tools{width:100%}.head-tools .btn{flex:1}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="brand"><div class="logo">К</div><div>КДелу!<small>Единый рабочий центр</small></div></div>
+ <div class="topmeta"><span class="topdate" id="today"></span><span class="mock">КОНЦЕПЦИЯ · БЕЗ ДАННЫХ</span></div>
+</header>
+<div class="layout">
+ <aside class="aside">
+  <div class="person"><div class="avatar" id="avatar">Р</div><div><strong id="personName">Мой кабинет</strong><small id="roleName">Рекрутер</small></div></div>
+  <div class="rolebox"><label>Посмотреть глазами</label>
+   <button type="button" class="rolebtn selected" data-role="recruiter">◎ Рекрутера</button>
+   <button type="button" class="rolebtn" data-role="manager">▦ Менеджера</button>
+   <button type="button" class="rolebtn" data-role="leader">◈ Руководителя</button>
+  </div>
+  <div><div class="menu-title">Рабочие разделы</div><nav class="menu" id="menu"></nav></div>
+  <div class="foot"><strong>Единый вход.</strong> Разделы будут открываться по должности.<br>До внедрения реальные таблицы продолжают работать отдельно.</div>
+ </aside>
+ <main class="main" id="main"></main>
+</div>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const now=new Date();$('today').textContent=now.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+ const roles={
+  recruiter:{label:'Рекрутер',symbol:'Р',headline:'Мой рабочий день',intro:'Ваши кандидаты, задачи, результаты и личный заработок в одном месте.',
+   items:[['home','⌂','Главная'],['leads','◉','Мои кандидаты'],['demand','▦','Потребность'],['registry','≡','Переданные'],['briefing','◷','Инструктажи'],['adaption','◇','Выходы и адаптация'],['income','₽','Мой заработок'],['memos','▤','Памятки'],['reports','▥','Мои отчёты']],
+   stats:[['Отклики сегодня','Новые лиды из CRM'],['Направлено','За выбранный день'],['Вышли','Первая подтверждённая смена'],['Адаптированы','Не менее 5 смен']],
+   actions:[['Проверить новые отклики','Очередь в Bitrix24'],['Уточнить завтрашние выходы','Кандидаты с назначенными сменами'],['Проверить кандидатов на 5-й смене','Завершение адаптации']],
+   modules:['Моя воронка','Реестр переданных','Мои выходы','Адаптация 5 смен','Мотивация','Инструктажи','Памятки объектов']},
+  manager:{label:'Менеджер',symbol:'М',headline:'Панель менеджера',intro:'Объекты, заявки, выходы и исполнители. Ничего не нужно искать по разным таблицам.',
+   items:[['home','⌂','Главная'],['demand','▦','Потребность'],['objects','▤','Мои объекты'],['roster','≡','Реестр'],['briefing','◷','Инструктажи'],['timesheets','▥','Табели'],['premia','◇','Премии'],['memos','▤','Памятки'],['reports','◎','Отчёты']],
+   stats:[['Активные заявки','По закреплённым объектам'],['Срочная потребность','Требует внимания'],['Выходы на смену','По подтверждённому графику'],['Не сверено','Табели и статусы']],
+   actions:[['Подтвердить потребность','Проверить изменения на объектах'],['Сверить выходы','Сопоставить план и факт'],['Проверить табели и премии','Показать несогласованные записи']],
+   modules:['Потребность','Объекты и вакансии','Памятки','Инструктажи','Табели','Премии','Сверки','Отчёты']},
+  leader:{label:'Руководитель',symbol:'У',headline:'Центр управления подбором',intro:'Команда, объекты, расходы, воронка и результаты в одном управленческом экране.',
+   items:[['home','⌂','Главная'],['demand','▦','Потребность'],['recruitment','◎','Рекрутмент'],['team','◇','Команда и KPI'],['roster','≡','Реестры'],['analytics','▥','Авито и расходы'],['objects','▤','Объекты'],['timesheets','◷','Табели и премии'],['memos','▤','Памятки'],['reports','▥','Отчёты'],['admin','⚙','Управление']],
+   stats:[['Потребность','Открытые заявки'],['Выходы','По всем объектам'],['Адаптация','Кандидаты от 5 смен'],['Расходы','Авито и другие источники']],
+   actions:[['Объекты без достаточного подбора','Контроль дефицита кандидатов'],['Отчёт по рекрутерам','Направления, выходы, адаптация'],['Проверка расходов','Стоимость результата по объектам']],
+   modules:['Дашборд команды','Потребность','Единая аналитика Авито','Движение по объектам','Реестр','Кабинеты сотрудников','Табели и премии','История изменений']}
+ };
+ let role='recruiter',page='home';
+ function statsHtml(r){return '<div class="cards">'+r.stats.map(s=>'<div class="card"><div class="smallcap">'+s[0]+'</div><div class="num">—</div><div class="hint">'+s[1]+'</div></div>').join('')+'</div>'}
+ function salaryHtml(){return '<section class="salarystack"><div class="salary"><div class="smallcap">₽ Мой заработок · на сегодня</div><div class="amount">— ₽</div><p>Личный расчёт появится после подключения реестра, подтверждённых выходов, адаптации и мотивации. Не равен сумме выплаты на карту.</p><div class="breakdown"><span>Подтверждено<strong>— ₽</strong></span><span>В расчёте<strong>— ₽</strong></span><span>К выплате<strong>— ₽</strong></span></div><span class="lock">🔒 В рабочем кабинете: только вам и руководителю</span></div><div class="panel tasks-mini"><h3 class="panel-title">Мой план и KPI</h3><div class="taskstat"><span>План вышедших / фактически</span><b>— / —</b></div><div class="taskstat"><span>План адаптированных / фактически</span><b>— / —</b></div><div class="taskstat"><span>Состояние расчёта</span><b>Не подключён</b></div></div></section>'}
+ function managerHero(){return '<section class="salarystack"><div class="salary"><div class="smallcap">МОИ ОБЪЕКТЫ</div><div class="amount">Потребность</div><p>Создание заявок, изменение количества М/Ж, подтверждение и закрытие остаются в текущей системе.</p><div class="breakdown"><span>По объектам<strong>Единый список</strong></span><span>Статусы<strong>Проверяются</strong></span></div></div><div class="panel tasks-mini"><h3 class="panel-title">Контроль смен</h3><div class="taskstat"><span>Сверено сегодня</span><b>—</b></div><div class="taskstat"><span>Требует уточнения</span><b>—</b></div><div class="taskstat"><span>Премии к подтверждению</span><b>—</b></div></div></section>'}
+ function leaderHero(){return '<section class="salarystack"><div class="salary"><div class="smallcap">УПРАВЛЕНИЕ ПОДБОРОМ</div><div class="amount">Команда · объекты</div><p>Здесь появятся сводные KPI рекрутеров, выходы, адаптация, бюджет Авито и стоимость привлечения.</p><div class="breakdown"><span>Результат<strong>Данные из CRM</strong></span><span>Реклама<strong>Данные из Авито</strong></span></div></div><div class="panel tasks-mini"><h3 class="panel-title">Управленческие сигналы</h3><div class="taskstat"><span>Объекты с дефицитом</span><b>—</b></div><div class="taskstat"><span>Просроченные задачи</span><b>—</b></div><div class="taskstat"><span>Расхождения в данных</span><b>—</b></div></div></section>'}
+ function renderMenu(){const r=roles[role];$('roleName').textContent=r.label;$('avatar').textContent=r.symbol;$('personName').textContent='Мой кабинет';$('menu').innerHTML=r.items.map(a=>'<button class="menulink '+(page===a[0]?'active':'')+'" data-page="'+a[0]+'"><span class="sym">'+a[1]+'</span>'+a[2]+'</button>').join('');document.querySelectorAll('[data-role]').forEach(b=>{b.classList.toggle('selected',b.dataset.role===role)})}
+ function renderHome(){const r=roles[role];return '<div class="headline"><div><div class="smallcap">Рабочий стол · '+r.label+'</div><h1>'+r.headline+'</h1><p>'+r.intro+'</p></div><div class="head-tools"><a class="btn" href="./portal.html">Открыть «Потребность»</a><button type="button" class="btn primary" data-page="overview">Все разделы</button></div></div>'+
+  '<div class="preview-note"><span class="statusdot"></span><b>Макет будущей главной страницы.</b> Здесь нет реальных персональных, зарплатных или CRM-данных. Текущая «Потребность» работает отдельно.</div>'+
+  statsHtml(r)+(role==='recruiter'?salaryHtml():role==='manager'?managerHero():leaderHero())+
+  '<section class="columns"><div class="panel"><h3 class="panel-title">Быстрые действия</h3><p>Что важно сделать в первую очередь</p><div class="quick-grid">'+r.actions.map((a,i)=>'<div class="quick"><span class="dot"></span><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('')+'</div></div><div class="panel"><h3 class="panel-title">Мой рабочий поток</h3><p>Статусы и напоминания будут формироваться из данных</p><div class="listrow"><span class="bullet">◷</span><div><b>Важные задачи на сегодня</b><small>Появятся после подключения CRM и реестра</small></div><span class="tag">Нет данных</span></div><div class="listrow"><span class="bullet">✓</span><div><b>Что завершено</b><small>Подтверждённые действия за день</small></div><span class="tag">Нет данных</span></div><div class="listrow"><span class="bullet">◎</span><div><b>Что требует контроля</b><small>Проверка выходов, адаптации и сроков</small></div><span class="tag">Нет данных</span></div></div></section>'+
+  '<div class="panel" style="margin-top:16px"><h3 class="panel-title">Мои рабочие инструменты</h3><p>Все привычные таблицы станут разделами одного кабинета, без десятков вкладок браузера</p><div class="modules">'+r.modules.map(s=>'<span class="module">'+s+'</span>').join('')+'</div></div>'}
+ function renderPage(){const r=roles[role];const m=r.items.find(x=>x[0]===page);const title=page==='overview'?'Все разделы':(m?m[2]:'Раздел');return '<div class="crumb">Рабочий центр / '+r.label+'</div><div class="headline"><div><h1>'+title+'</h1><p>Раздел единого рабочего центра «КДелу!»</p></div><div class="head-tools"><button class="btn" data-page="home">← На главную</button></div></div><div class="panel placeholder"><div><div class="big">◈</div><h2>Модуль '+title.toLowerCase()+'</h2><p>Здесь будет полноценный рабочий раздел, подключённый к источникам компании с учётом вашей роли. Это дизайнерский макет, данные не записываются и не редактируются.</p>'+(page==='demand'?'<a class="btn primary" href="./portal.html">Перейти в действующую тестовую «Потребность»</a>':'<button class="btn" data-page="home">На мой рабочий стол</button>')+'</div></div>'}
+ function render(){renderMenu();$('main').innerHTML=(page==='home'?renderHome():renderPage())+'<div class="footer">«КДелу!» · концепция интерфейса. Все значения «—» означают отсутствие подключённых данных, а не ноль.</div>'}
+ document.addEventListener('click',e=>{let b=e.target.closest('[data-role],[data-page]');if(!b)return;if(b.dataset.role){role=b.dataset.role;page='home'}else page=b.dataset.page;render();window.scrollTo({top:0,behavior:'smooth'})});
+ render();
+})();
+</script>
+</body>
+</html>
